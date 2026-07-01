@@ -21,9 +21,16 @@ describe('submitToSheet', () => {
     expect(r).toEqual({ status: 'duplicate', firstScanDate: '2026-06-01' });
   });
 
-  it('returns error when the network throws', async () => {
+  it('returns offline when the network throws', async () => {
     const throwing = vi.fn().mockRejectedValue(new Error('offline')) as unknown as typeof fetch;
     const r = await submitToSheet(data, 'url', 's', throwing);
-    expect(r.status).toBe('error');
+    expect(r.status).toBe('offline');
+  });
+
+  it('returns server-error when server responds with non-ok status', async () => {
+    const r = await submitToSheet(
+      data, 'url', 's', fakeFetch({ status: 'error', message: 'Unauthorized' }),
+    );
+    expect(r).toEqual({ status: 'server-error', message: 'Unauthorized' });
   });
 });

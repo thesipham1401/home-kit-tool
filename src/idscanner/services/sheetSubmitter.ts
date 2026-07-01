@@ -4,7 +4,8 @@ import { buildSheetPayload } from '../core/sheetPayload';
 export type SubmitResult =
   | { status: 'ok' }
   | { status: 'duplicate'; firstScanDate: string }
-  | { status: 'error'; message: string };
+  | { status: 'offline' }                         // fetch threw (network) — queue & retry
+  | { status: 'server-error'; message: string };  // server responded, not ok/duplicate — do NOT queue
 
 export async function submitToSheet(
   data: IdData,
@@ -24,8 +25,8 @@ export async function submitToSheet(
       return { status: 'duplicate', firstScanDate: String(json.firstScanDate ?? '') };
     }
     if (json.status === 'ok') return { status: 'ok' };
-    return { status: 'error', message: String(json.message ?? 'Unknown error') };
-  } catch (e) {
-    return { status: 'error', message: (e as Error).message };
+    return { status: 'server-error', message: String(json.message ?? 'Unknown error') };
+  } catch {
+    return { status: 'offline' };
   }
 }
