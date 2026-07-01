@@ -11,7 +11,11 @@ function extractAfterLabel(
   for (const needle of needles) {
     const idx = stripped.indexOf(needle);
     if (idx !== -1) {
-      // Take everything after the colon following the needle
+      // Slice original using the index from stripped. This is correct because
+      // stripVietnameseDiacritics maps each NFC-precomposed Vietnamese code point
+      // 1:1 to one ASCII char, keeping stripped/original indices aligned.
+      // NFD-decomposed input (where one glyph spans multiple code units) could
+      // misalign these indices and must be NFC-normalised before calling this function.
       const afterNeedle = original.slice(idx + needle.length);
       const colonIdx = afterNeedle.indexOf(':');
       const value = colonIdx !== -1
@@ -70,10 +74,12 @@ export function parseOcrLines(lines: string[]): Partial<IdData> {
     }
   }
 
-  // Fallback: scan all lines for any 12-digit run
+  // Fallback: scan all lines for any 12-digit run.
+  // Strip spaces first so OCR output like "001 090 012 345" still matches.
   if (!cccdNumber) {
     for (const line of lines) {
-      const match = line.match(/\b\d{12}\b/);
+      const compacted = line.replace(/ /g, '');
+      const match = compacted.match(/\d{12}/);
       if (match) {
         cccdNumber = match[0];
         break;

@@ -27,6 +27,11 @@ describe('parseOcrLines', () => {
     expect(d.cccdNumber).toBe('001090012345');
   });
 
+  it('finds a spaced 12-digit CCCD number via the fallback', () => {
+    const d = parseOcrLines(['001 090 012 345']);
+    expect(d.cccdNumber).toBe('001090012345');
+  });
+
   it('leaves fields empty when not found', () => {
     const d = parseOcrLines(['random text']);
     expect(d.fullName).toBe('');
