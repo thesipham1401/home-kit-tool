@@ -10,16 +10,21 @@ const ocr = new TesseractProvider();
 async function imageFromFile(file: File): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(file);
   const img = new Image();
-  await new Promise((res, rej) => {
-    img.onload = res;
-    img.onerror = rej;
-    img.src = url;
-  });
+  try {
+    await new Promise((res, rej) => {
+      img.onload = res;
+      img.onerror = rej;
+      img.src = url;
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
   return img;
 }
 
 export function Capture({ onResult }: { onResult: (data: IdData) => void }) {
-  const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
 
@@ -44,6 +49,7 @@ export function Capture({ onResult }: { onResult: (data: IdData) => void }) {
   }
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+    if (busy) return;
     const file = e.target.files?.[0];
     if (!file) return;
     await handleImage(await imageFromFile(file));
@@ -55,17 +61,32 @@ export function Capture({ onResult }: { onResult: (data: IdData) => void }) {
       {busy && <p style={{ fontSize: 18 }}>{status}</p>}
 
       <button
-        onClick={() => fileRef.current?.click()}
+        onClick={() => cameraRef.current?.click()}
         disabled={busy}
         style={{ width: '100%', fontSize: 20, padding: 16, marginTop: 12 }}
       >
-        📷 Chụp ảnh / Chọn ảnh có sẵn
+        📷 Chụp ảnh
       </button>
       <input
-        ref={fileRef}
+        ref={cameraRef}
         type="file"
         accept="image/*"
         capture="environment"
+        onChange={onFile}
+        style={{ display: 'none' }}
+      />
+
+      <button
+        onClick={() => galleryRef.current?.click()}
+        disabled={busy}
+        style={{ width: '100%', fontSize: 20, padding: 16, marginTop: 12 }}
+      >
+        🖼️ Chọn ảnh có sẵn
+      </button>
+      <input
+        ref={galleryRef}
+        type="file"
+        accept="image/*"
         onChange={onFile}
         style={{ display: 'none' }}
       />

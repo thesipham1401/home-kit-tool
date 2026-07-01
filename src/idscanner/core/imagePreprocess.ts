@@ -16,6 +16,13 @@ export function preprocessForOcr(
   srcW: number,
   srcH: number,
 ): HTMLCanvasElement {
+  if (srcW <= 0 || srcH <= 0) {
+    const fallback = document.createElement('canvas');
+    fallback.width = 1;
+    fallback.height = 1;
+    return fallback;
+  }
+
   const scale = TARGET_WIDTH / srcW;
   const outW = TARGET_WIDTH;
   const outH = Math.round(srcH * scale);
