@@ -29,3 +29,20 @@ export function clearQueue(): void {
 export function queueCount(): number {
   return loadQueue().length;
 }
+
+/**
+ * Resends each queued item; drops ok/duplicate/server-error (resolved or non-retryable),
+ * keeps only 'offline'. Returns count remaining.
+ */
+export async function flushQueue(
+  send: (item: IdData) => Promise<{ status: string }>,
+): Promise<number> {
+  const items = loadQueue();
+  const stillPending: IdData[] = [];
+  for (const item of items) {
+    const r = await send(item);
+    if (r.status === 'offline') stillPending.push(item);
+  }
+  saveQueue(stillPending);
+  return stillPending.length;
+}

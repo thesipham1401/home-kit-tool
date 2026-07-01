@@ -11,7 +11,7 @@ vi.mock('../config', () => ({
 }));
 
 vi.mock('./services/sheetSubmitter', () => ({
-  submitToSheet: vi.fn().mockResolvedValue({ status: 'error', message: 'x' }),
+  submitToSheet: vi.fn().mockResolvedValue({ status: 'offline' }),
 }));
 
 vi.mock('./services/offlineQueue', () => ({
@@ -20,6 +20,7 @@ vi.mock('./services/offlineQueue', () => ({
   loadQueue: vi.fn().mockReturnValue([]),
   saveQueue: vi.fn(),
   clearQueue: vi.fn(),
+  flushQueue: vi.fn().mockResolvedValue(0),
 }));
 
 describe('IdScannerPage — never a dead end', () => {
@@ -56,5 +57,24 @@ describe('IdScannerPage — never a dead end', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /quét tiếp/i })).toBeInTheDocument();
     });
+  });
+
+  it('C: server-error → shows not-saved screen with Quét tiếp, enqueue NOT called', async () => {
+    const { submitToSheet } = await import('./services/sheetSubmitter');
+    vi.mocked(submitToSheet).mockResolvedValueOnce({ status: 'server-error', message: 'x' });
+
+    const user = userEvent.setup();
+    render(<IdScannerPage />);
+
+    await user.click(screen.getByRole('button', { name: /nhập tay/i }));
+    await user.click(screen.getByRole('button', { name: /lưu/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /chưa lưu/i })).toBeInTheDocument();
+    });
+    expect(screen.getByText(/lỗi máy chủ/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /quét tiếp/i })).toBeInTheDocument();
+    expect(enqueue).not.toHaveBeenCalled();
+    expect(queueCount()).toBe(1); // queue unchanged
   });
 });
