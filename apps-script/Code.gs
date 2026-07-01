@@ -12,6 +12,7 @@ function doPost(e) {
       return jsonOut({ status: 'error', message: 'Unauthorized' });
     }
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+    sheet.getRange(1, CCCD_COL, sheet.getMaxRows(), 1).setNumberFormat('@');
     var existingDate = findScanDateByCccd(sheet, String(body.cccdNumber));
     if (existingDate !== null) {
       return jsonOut({ status: 'duplicate', firstScanDate: existingDate });
