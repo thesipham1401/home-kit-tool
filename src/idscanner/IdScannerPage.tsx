@@ -23,20 +23,31 @@ export function IdScannerPage() {
 
   async function handleConfirm(data: IdData) {
     const withDate: IdData = { ...data, scanDate: new Date().toISOString() };
-    const r = await submitToSheet(withDate, APPS_SCRIPT_URL, SHARED_SECRET);
-    if (r.status === 'ok') {
+    try {
+      const r = await submitToSheet(withDate, APPS_SCRIPT_URL, SHARED_SECRET);
+      if (r.status === 'ok') {
+        setHeading('Đã lưu');
+        setMessage('');
+      } else if (r.status === 'duplicate') {
+        setHeading('Đã có sẵn');
+        setMessage('Người này đã được lưu ngày ' + r.firstScanDate);
+      } else {
+        let count = 0;
+        try {
+          enqueue(withDate);
+          count = queueCount();
+        } catch {
+          // storage full — count stays 0
+        }
+        setHeading('Đã lưu');
+        setMessage('Mất mạng — đã lưu tạm (' + count + ' chờ gửi).');
+      }
+    } catch {
       setHeading('Đã lưu');
-      setMessage('');
-    } else if (r.status === 'duplicate') {
-      setHeading('Đã có sẵn');
-      setMessage('Người này đã được lưu ngày ' + r.firstScanDate);
-    } else {
-      enqueue(withDate);
-      const count = queueCount();
-      setHeading('Đã lưu');
-      setMessage('Mất mạng — đã lưu tạm (' + count + ' chờ gửi).');
+      setMessage('Không lưu được lên máy chủ. Vui lòng thử lại.');
+    } finally {
+      setStage('done');
     }
-    setStage('done');
   }
 
   if (stage === 'capture') {

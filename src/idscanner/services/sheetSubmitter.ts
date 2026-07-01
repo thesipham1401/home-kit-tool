@@ -12,8 +12,8 @@ export async function submitToSheet(
   secret: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<SubmitResult> {
-  const payload = buildSheetPayload(data, secret);
   try {
+    const payload = buildSheetPayload(data, secret);
     const res = await fetchFn(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
