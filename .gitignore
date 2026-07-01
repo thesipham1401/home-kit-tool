@@ -1,4 +1,5 @@
 node_modules/
 dist/
 .superpowers/
-src/config.ts
+.claude
+.venv
